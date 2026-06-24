@@ -1,0 +1,76 @@
+[gd_scene load_steps=2 format=3 uid="uid://dgp7h2o6bqkfe"]
+
+[ext_resource type="Script" path="res://addons/codebase_memory_mcp/codebase_memory_mcp_dock.gd" id="1_7edph"]
+
+[node name="CodebaseMemoryMCPDock" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 1
+grow_vertical = 1
+theme_override_constants/separation = 8
+script = ExtResource("1_7edph")
+
+[node name="Header" type="Label" parent="."]
+layout_mode = 2
+text = "Codebase Memory MCP"
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Detecting binary..."
+autowrap_mode = 2
+mouse_filter = 0
+
+[node name="LocateBtn" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Locate Binary..."
+visible = false
+
+[node name="FileDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+file_mode = 0
+title = "Select codebase-memory-mcp binary"
+min_size = Vector2i(800, 500)
+visible = false
+
+[node name="MenuBtn" type="MenuButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tools"
+flat = false
+disabled = true
+
+[node name="ActionBar" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="QueryInput" type="LineEdit" parent="ActionBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Quick Cypher query..."
+clear_button_enabled = true
+
+[node name="QueryBtn" type="Button" parent="ActionBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Run"
+disabled = true
+
+[node name="OutputLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Output:"
+
+[node name="OutputBox" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_active = true
+
+[connection signal="pressed" from="QueryBtn" to="." method="_on_query_btn_pressed"]
+[connection signal="text_submitted" from="ActionBar/QueryInput" to="." method="_on_QueryInput_text_submitted"]
