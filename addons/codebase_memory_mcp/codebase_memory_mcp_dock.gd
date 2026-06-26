@@ -65,6 +65,32 @@ func _shortcut(key: Key, ctrl := false, shift := false, alt := false) -> Shortcu
 	s.events = [e]
 	return s
 
+func _input(event: InputEvent) -> void:
+	if menu_btn.disabled:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.ctrl_pressed and event.shift_pressed:
+			match event.keycode:
+				Key.KEY_I: _on_menu_id_pressed(MenuId.INDEX_REPO)
+				Key.KEY_J: _on_menu_id_pressed(MenuId.REINDEX_REPO)
+				Key.KEY_A: _on_menu_id_pressed(MenuId.ARCHITECTURE)
+				Key.KEY_R: _on_menu_id_pressed(MenuId.ADR_LIST)
+				Key.KEY_D: _on_menu_id_pressed(MenuId.DETECT_CHANGES)
+				Key.KEY_C: _on_menu_id_pressed(MenuId.TRACE_PATH)
+				Key.KEY_X: _on_menu_id_pressed(MenuId.DEAD_CODE)
+				Key.KEY_Q: _on_menu_id_pressed(MenuId.QUERY_GRAPH)
+				Key.KEY_S: _on_menu_id_pressed(MenuId.SEMANTIC_SEARCH)
+				Key.KEY_F: _on_menu_id_pressed(MenuId.BM25_SEARCH)
+				Key.KEY_G: _on_menu_id_pressed(MenuId.STRUCTURAL_SEARCH)
+				Key.KEY_E: _on_menu_id_pressed(MenuId.CODE_SEARCH)
+				Key.KEY_1: _on_menu_id_pressed(MenuId.SEARCH_GRAPH)
+				Key.KEY_5: _on_menu_id_pressed(MenuId.GET_GRAPH_SCHEMA)
+				Key.KEY_6: _on_menu_id_pressed(MenuId.GET_CODE_SNIPPET)
+				Key.KEY_9: _on_menu_id_pressed(MenuId.MANAGE_ADR)
+				Key.KEY_0: _on_menu_id_pressed(MenuId.INGEST_TRACES)
+				Key.KEY_V: _on_menu_id_pressed(MenuId.LAUNCH_VISUALIZER)
+				Key.KEY_M: _on_menu_id_pressed(MenuId.MANAGE_SAVED)
+
 func _get_selected_text() -> String:
 	var script_editor := EditorInterface.get_script_editor()
 	if not script_editor:
@@ -311,20 +337,22 @@ func _run_tool(tool: String, args_json: String) -> void:
 		output_box.text = "[b]Error:[/b] No response from CLI"
 		return
 
-	var response := JSON.parse_string(raw)
-	if typeof(response) == TYPE_DICTIONARY:
-		var result_data := response.get("result", {})
-		var content := result_data.get("content", [])
-		if content is Array and content.size() > 0:
-			var texts: Array[String] = []
-			for c in content:
-				if c is Dictionary and c.get("type") == "text":
-					texts.append(c.get("text", ""))
-			var text := "\n".join(texts)
-			if text.length() > 50000:
-				text = text.left(50000) + "\n\n... [truncated]"
-			output_box.text = text
-			return
+	var json := JSON.new()
+	var err := json.parse(raw)
+	if err == OK and typeof(json.data) == TYPE_DICTIONARY:
+		var result_data = (json.data as Dictionary).get("result", {})
+		if typeof(result_data) == TYPE_DICTIONARY:
+			var content = (result_data as Dictionary).get("content", [])
+			if typeof(content) == TYPE_ARRAY and content.size() > 0:
+				var texts: Array[String] = []
+				for c in content:
+					if typeof(c) == TYPE_DICTIONARY and (c as Dictionary).get("type") == "text":
+						texts.append((c as Dictionary).get("text", ""))
+				var text := "\n".join(texts)
+				if text.length() > 50000:
+					text = text.left(50000) + "\n\n... [truncated]"
+				output_box.text = text
+				return
 
 	output_box.text = raw
 
@@ -351,7 +379,8 @@ func _mcp_call(tool_name: String, arguments: Dictionary) -> String:
 
 	var output: Array[String] = []
 	if OS.has_feature("windows"):
-		OS.execute("cmd.exe", ["/c", 'type "%s" | "%s" 2>nul' % [temp_file, _binary_path]], output, true)
+		var ps_cmd := 'Get-Content -LiteralPath "%s" -Raw | & "%s" 2>$null' % [temp_file, _binary_path]
+		OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps_cmd], output, true)
 	else:
 		OS.execute("sh", ["-c", 'cat "%s" | "%s" 2>/dev/null' % [temp_file, _binary_path]], output, true)
 
@@ -567,18 +596,23 @@ func _open_query_creator() -> void:
 		if raw.is_empty():
 			result_box.text = "[b]Error:[/b] No response"
 		else:
-			var response := JSON.parse_string(raw)
-			if typeof(response) == TYPE_DICTIONARY:
-				var content := response.get("result", {}).get("content", [])
-				if content is Array and content.size() > 0:
-					var texts: Array[String] = []
-					for c in content:
-						if c is Dictionary and c.get("type") == "text":
-							texts.append(c.get("text", ""))
-					var text := "\n".join(texts)
-					if text.length() > 50000:
-						text = text.left(50000) + "\n\n... [truncated]"
-					result_box.text = text
+			var json := JSON.new()
+			var err := json.parse(raw)
+			if err == OK and json.data is Dictionary:
+				var result_data = json.data.get("result", {})
+				if typeof(result_data) == TYPE_DICTIONARY:
+					var content = result_data.get("content", [])
+					if typeof(content) == TYPE_ARRAY and content.size() > 0:
+						var texts: Array[String] = []
+						for c in content:
+							if typeof(c) == TYPE_DICTIONARY and c.get("type") == "text":
+								texts.append(c.get("text", ""))
+						var text := "\n".join(texts)
+						if text.length() > 50000:
+							text = text.left(50000) + "\n\n... [truncated]"
+						result_box.text = text
+					else:
+						result_box.text = raw
 				else:
 					result_box.text = raw
 			else:
